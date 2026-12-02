@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyPlan</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--pri:#7665c3;--pri-soft:#eeeafb;--bg:#f8f8fb;--card:#fff;--ink:#232a45;--mute:#7b8196;--line:#ececf3;--red:#d4493e;--green:#3f8a63;
+--major-bg:#eeeafb;--major:#7665c3;--basic-bg:#e8f1fd;--basic:#3f7cc4;--general-bg:#fdefe4;--general:#c97a3b}
+*{box-sizing:border-box}body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,input,select{font:inherit}button{cursor:pointer}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:0 18px;height:40px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--pri);border:1px solid var(--line)}
+.link{background:none;border:0;color:var(--pri);font-weight:600;padding:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.mute{color:var(--mute)}h2{margin:0;font-size:18px}
+/* auth */
+.auth{display:grid;grid-template-columns:5fr 7fr;min-height:100vh}
+.auth-l{background:var(--pri-soft);padding:48px 64px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--pri);color:#fff;display:grid;place-items:center}
+.auth-l h1{font-size:34px;line-height:1.5;margin:80px 0 12px}
+.preview{margin-top:36px;max-width:512px}
+.auth-r{display:flex;flex-direction:column;align-items:center;padding:32px}
+.auth-top{align-self:flex-end}
+form{width:100%;max-width:440px;margin:auto}
+form h1{margin:12px 0 6px}
+label{display:block;font-weight:500;margin:18px 0 8px}
+input[type=text],input[type=email],input[type=password],input[type=datetime-local],select{width:100%;height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff}
+.msg{margin-top:14px;color:var(--red);min-height:20px}.msg.ok{color:var(--green)}
+form .btn{width:100%;height:50px;margin-top:20px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+/* app */
+.app{display:grid;grid-template-columns:224px 1fr;min-height:100vh}
+aside{background:#fcfcfd;border-right:1px solid var(--line);padding:24px 18px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.nav{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:10px;color:var(--ink)}
+.nav.on{background:var(--pri-soft);color:var(--pri);font-weight:600}
+.goal{background:#e6f3ec;border-radius:12px;padding:16px;margin:16px 0;color:var(--green)}
+main{padding:28px 32px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+.stat{display:flex;gap:14px;align-items:center}.stat b{font-size:28px}
+.ico{width:42px;height:42px;border-radius:12px;background:var(--pri-soft);display:grid;place-items:center;font-size:18px}
+.grid2{display:grid;grid-template-columns:1fr 352px;gap:24px;margin-bottom:24px}
+.cal{display:grid;grid-template-columns:48px repeat(5,1fr);overflow-x:auto;margin-top:12px}
+.cal .col{position:relative;border-left:1px solid var(--line);min-width:110px}
+.cal .col.today{background:#f7f6fd}
+.cal .hd{height:46px;display:flex;align-items:center;justify-content:center;gap:8px}
+.cal .hd.now span{background:var(--pri);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:12px}
+.cal .body{position:relative;height:396px}
+.hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.blk{position:absolute;left:4px;right:4px;border-radius:8px;padding:6px 8px;font-size:11px;border-left:3px solid;overflow:hidden}
+.blk b{display:block;font-size:12px}
+.major{background:var(--major-bg);border-color:var(--major);color:var(--major)}.basic{background:var(--basic-bg);border-color:var(--basic);color:var(--basic)}.general{background:var(--general-bg);border-color:var(--general);color:var(--general)}
+.axis{position:relative;height:442px;font-size:11px;color:var(--mute)}.axis span{position:absolute;top:0}
+.next{background:var(--pri-soft);border-radius:12px;padding:16px;margin:16px 0}
+.item{display:flex;gap:12px;margin:14px 0;align-items:center}.bar{width:3px;height:40px;border-radius:3px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:400;color:var(--mute);font-size:12px;padding:10px 6px}td{padding:14px 6px;border-top:1px solid var(--line)}
+.prog{display:inline-block;width:76px;height:5px;background:var(--line);border-radius:5px;vertical-align:middle;margin-right:8px}.prog i{display:block;height:100%;background:var(--pri);border-radius:5px}
+.pill{background:var(--pri-soft);color:var(--pri);border-radius:8px;padding:3px 8px;font-size:12px}
+.red{color:var(--red)}
+a.nav{text-decoration:none}input[type=number],input[type=time],textarea{width:100%;height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff}textarea{height:120px;padding:12px}.list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.x{background:none;border:0;color:var(--red)}
+dialog{border:0;border-radius:16px;padding:24px;width:min(420px,92vw)}dialog::backdrop{background:#0006}
+@media(max-width:1000px){.auth{grid-template-columns:1fr}.auth-l{display:none}.app{grid-template-columns:1fr}aside{display:none}.stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg">
+  <h2>เพิ่มงาน</h2>
+  <label>ชื่องาน</label><input type="text" id="t-title">
+  <label>รายวิชา</label><select id="t-course"></select>
+  <label>กำหนดส่ง</label><input type="datetime-local" id="t-due">
+  <div class="row"><button class="btn ghost" onclick="dlg.close()">ยกเลิก</button><button class="btn" onclick="addTask()">บันทึก</button></div>
+</dialog>
+<dialog id="d2"></dialog>
+
+<script>
+// ใส่ค่าจาก Supabase Dashboard > Project Settings > API
+const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = id => document.getElementById(id), root = $('root'), dlg = $('dlg'), d2 = $('d2');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = t => t.slice(0,5), hrs = t => +t.slice(0,2) + t.slice(3,5)/60;
+const DAYS = ['','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];
+let S = { user:null, profile:null, courses:[], sessions:[], tasks:[], notes:[] };
+
+/* ---------- Auth ---------- */
+function authView(mode){
+  const su = mode === 'signup';
+  root.innerHTML = `<div class="auth"><div class="auth-l">
+    <div class="brand"><div class="logo">📖</div>StudyPlan</div>
+    <h1>จัดการเรียนให้เป็นระบบ<br>ไปถึงเป้าหมายทีละก้าว</h1>
+    <p class="mute">รวมตารางเรียน งาน และบันทึกไว้ในที่เดียว<br>ให้ทุกวันของการเรียนชัดเจนและสบายใจขึ้น</p>
+    <div class="card preview"><b>แผนวันนี้</b><p class="mute">ตารางเรียนและงานของคุณ จะแสดงที่นี่หลังเข้าสู่ระบบ</p></div>
+    <p style="color:var(--green);margin-top:24px">🌱 ค่อย ๆ ทำ ทีละก้าว ทุกความพยายามมีความหมาย</p></div>
+    <div class="auth-r"><div class="auth-top mute">${su?'มีบัญชีแล้ว?':'ยังไม่มีบัญชี?'} <button class="btn ghost" onclick="authView('${su?'login':'signup'}')">${su?'เข้าสู่ระบบ':'สมัครสมาชิก'}</button></div>
+    <form id="af"><h1>${su?'สมัครสมาชิก':'เข้าสู่ระบบ'}</h1>
+      <p class="mute">${su?'สร้างบัญชีเพื่อเริ่มวางแผนการเรียน':'ยินดีต้อนรับกลับมา เข้าสู่ระบบเพื่อดูแผนการเรียนของคุณ'}</p>
+      ${su?'<label>ชื่อ-นามสกุล</label><input type="text" id="a-name" required>':''}
+      <label>อีเมล</label><input type="email" id="a-email" required placeholder="กรอกอีเมลของคุณ">
+      <label>รหัสผ่าน</label><input type="password" id="a-pass" required minlength="8" placeholder="กรอกรหัสผ่านของคุณ">
+      ${su?'<label>ยืนยันรหัสผ่าน</label><input type="password" id="a-pass2" required minlength="8"><label style="font-weight:400"><input type="checkbox" id="a-ok" required> ฉันยอมรับเงื่อนไขการใช้งานและนโยบายความเป็นส่วนตัว</label>':''}
+      <div class="msg" id="msg"></div>
+      <button class="btn" type="submit">${su?'สมัครสมาชิก':'เข้าสู่ระบบ'} →</button>
+    </form></div></div>`;
+  $('af').onsubmit = async e => {
+    e.preventDefault(); const m = $('msg'); m.className = 'msg'; m.textContent = '';
+    const email = $('a-email').value.trim(), password = $('a-pass').value;
+    if (su){
+      if (password !== $('a-pass2').value) return m.textContent = 'รหัสผ่านไม่ตรงกัน';
+      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name: $('a-name').value.trim() } } });
+      if (error) return m.textContent = error.message;
+      if (!data.session){ m.className = 'msg ok'; m.textContent = 'สมัครสำเร็จ กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ'; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) m.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+    }
+  };
+}
+
+/* ---------- Data ---------- */
+async function load(){
+  const [p, c, s, t, nt] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', S.user.id).maybeSingle(),
+    sb.from('courses').select('*').order('created_at'),
+    sb.from('class_sessions').select('*, courses(name,code,category)').order('start_time'),
+    sb.from('tasks').select('*, courses(name,code)').order('due_at', { nullsFirst:false }),
+    sb.from('notes').select('*, courses(name)').order('created_at', { ascending:false })
+  ]);
+  S.profile = p.data; S.courses = c.data || []; S.sessions = s.data || []; S.tasks = t.data || []; S.notes = nt.data || [];
+  render();
+}
+async function toggleTask(id, done){
+  await sb.from('tasks').update({ status: done?'done':'todo', progress: done?100:0 }).eq('id', id); load();
+}
+function openAdd(){
+  $('t-course').innerHTML = '<option value="">— ไม่ระบุ —</option>' + S.courses.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('t-title').value = ''; $('t-due').value = ''; dlg.showModal();
+}
+async function addTask(){
+  const title = $('t-title').value.trim(); if (!title) return;
+  const due = $('t-due').value ? new Date($('t-due').value).toISOString() : null;
+  await sb.from('tasks').insert({ title, course_id: $('t-course').value || null, due_at: due });
+  dlg.close(); load();
+}
+async function seed(){
+  const { data: cs } = await sb.from('courses').insert([
+    { name:'การเขียนโปรแกรม', code:'CS201', instructor:'อ.ดร. ณัฐวุฒิ ใจดี', category:'major' },
+    { name:'แคลคูลัส 2', code:'MA202', instructor:'อ.สุภาวดี', category:'basic' },
+    { name:'ระบบฐานข้อมูล', code:'CS204', instructor:'อ.ปิยะ', category:'major' },
+    { name:'ภาษาอังกฤษ', code:'EN102', instructor:'อ.ธนพร', category:'general' }]).select();
+  const id = c => cs.find(x => x.code === c).id;
+  const ss = [[1,'09:00','11:00','CS201','CS 302'],[1,'13:00','15:00','MA202','SC 201'],[2,'10:00','12:00','EN102','LA 105'],[2,'13:00','15:00','CS204','CS 204'],
+    [3,'09:00','11:00','CS201','CS 302'],[3,'13:00','15:00','MA202','SC 201'],[4,'09:00','11:00','CS204','CS 204'],[4,'13:00','15:00','EN102','LA 105']];
+  await sb.from('class_sessions').insert(ss.map(([w,a,b,c,r]) => ({ weekday:w, start_time:a, end_time:b, course_id:id(c), room:r })));
+  const d = n => new Date(Date.now() + n*864e5).toISOString();
+  await sb.from('tasks').insert([
+    { title:'แบบฝึกหัดที่ 4: Functions', course_id:id('CS201'), due_at:d(0), progress:75, status:'doing' },
+    { title:'ออกแบบ ER Diagram', course_id:id('CS204'), due_at:d(2), progress:40, status:'doing' },
+    { title:'โจทย์ทบทวนอินทิกรัล', course_id:id('MA202'), due_at:d(4), progress:20, status:'doing' }]);
+  load();
+}
+
+/* ---------- Dashboard ---------- */
+function appView(){
+  const now = new Date(), dow = now.getDay() || 7, name = S.profile?.full_name || S.user.email;
+  const monday = new Date(now); monday.setDate(now.getDate() - dow + 1);
+  const open = S.tasks.filter(t => t.status !== 'done'), done = S.tasks.length - open.length;
+  const sameDay = (a,b) => new Date(a).toDateString() === b.toDateString();
+  const dueToday = open.filter(t => t.due_at && sameDay(t.due_at, now)).length;
+  const today = S.sessions.filter(x => x.weekday === dow);
+  const weekHrs = S.sessions.reduce((n,x) => n + hrs(x.end_time) - hrs(x.start_time), 0);
+  const fd = d => d.toLocaleDateString('th-TH', { day:'numeric', month:'short' });
+  const catOf = x => x.courses?.category || 'major';
+  const stat = (i,l,v,u) => `<div class="card stat"><div class="ico">${i}</div><div><div class="mute">${l}</div><b>${v}</b> <span class="mute">${u}</span></div></div>`;
+
+  const hours = Array.from({length:9}, (_,i) => 8+i);
+  const cols = [1,2,3,4,5].map(d => {
+    const dt = new Date(monday); dt.setDate(monday.getDate() + d - 1);
+    const blocks = S.sessions.filter(x => x.weekday === d).map(x => `<div class="blk ${catOf(x)}" style="top:${(hrs(x.start_time)-8)*44}px;height:${(hrs(x.end_time)-hrs(x.start_time))*44-4}px"><b>${esc(x.courses?.name)}</b>${hm(x.start_time)} – ${hm(x.end_time)}<br>ห้อง ${esc(x.room)}</div>`).join('');
+    return `<div class="col ${d===dow?'today':''}"><div class="hd ${d===dow?'now':''}">${DAYS[d]} <span>${dt.getDate()}</span></div><div class="body">${hours.map((_,i)=>`<div class="hl" style="top:${i*44}px"></div>`).join('')}${blocks}</div></div>`;
+  }).join('');
+
+  const taskRows = open.slice(0,5).map(t => {
+    const late = t.due_at && new Date(t.due_at) <= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+    const due = t.due_at ? new Date(t.due_at).toLocaleString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
+    return `<tr><td><input type="checkbox" onchange="toggleTask('${t.id}', this.checked)"> <b>${esc(t.title)}</b><div class="mute" style="margin-left:24px;font-size:12px">${esc(t.courses?.code||'')} · ${esc(t.courses?.name||'')}</div></td>
+    <td class="${late?'red':''}">${due}</td><td><span class="prog"><i style="width:${t.progress}%"></i></span>${t.progress}%</td><td><span class="pill">${t.progress?'กำลังทำ':'ยังไม่เริ่ม'}</span></td></tr>`;
+  }).join('');
+
+  const first = today[0];
+  root.innerHTML = `<div class="app">${side('dash')}
+  <main>
+    <div class="top"><span class="mute">พื้นที่การเรียน › <b style="color:var(--ink)">ภาพรวม</b></span><button class="btn" onclick="openAdd()">＋ เพิ่มงาน</button></div>
+    <div style="display:flex;justify-content:space-between"><div><h1 style="margin:0;font-size:28px">สวัสดีตอนเช้า, ${esc(name.split(' ')[0])} ☀️</h1>
+      <p class="mute">วันนี้มีเรียน ${today.length} วิชา และงานที่ต้องส่ง ${dueToday} ชิ้น มาเริ่มวันอย่างเป็นระเบียบกัน</p></div>
+      <span class="mute">${now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>
+    ${S.courses.length ? '' : `<div class="card" style="margin:16px 0"><b>ยังไม่มีข้อมูล</b> <span class="mute">— เริ่มด้วยข้อมูลตัวอย่างจากดีไซน์ได้เลย</span> <button class="btn" style="margin-left:12px" onclick="seed()">เพิ่มข้อมูลตัวอย่าง</button></div>`}
+    <div class="stats">${stat('📅','คาบเรียนวันนี้',today.length,'คาบ')}${stat('📋','งานที่ต้องทำ',open.length,'ชิ้น · ส่งวันนี้ '+dueToday)}${stat('✅','งานที่เสร็จสัปดาห์นี้',done,'จากทั้งหมด '+S.tasks.length)}${stat('🕒','เวลาเรียนสัปดาห์นี้',Math.round(weekHrs),'ชั่วโมง · '+S.courses.length+' วิชา')}</div>
+    <div class="grid2"><div class="card"><h2>ตารางเรียนสัปดาห์นี้</h2><span class="mute">${fd(monday)} – ${fd(new Date(monday.getTime()+4*864e5))}</span>
+      <div class="cal"><div class="axis"><div style="height:46px"></div><div style="position:relative">${hours.map((h,i)=>`<span style="top:${i*44-6}px">${String(h).padStart(2,'0')}:00</span>`).join('')}</div></div>${cols}</div></div>
+      <div class="card"><div class="row" style="margin:0"><h2>แผนวันนี้</h2></div>
+      ${first ? `<div class="next"><span class="mute" style="font-size:12px">คาบเรียนถัดไป</span><h2 style="margin:8px 0">${esc(first.courses?.name)}</h2><div class="mute">${esc(first.courses?.code)} · 🕘 ${hm(first.start_time)} – ${hm(first.end_time)} · 📍 ห้อง ${esc(first.room)}</div></div>
+      ${today.slice(1).map(x=>`<div class="item"><div><b>${hm(x.start_time)}</b><div class="mute" style="font-size:12px">${hm(x.end_time)}</div></div><div class="bar ${catOf(x)}"></div><div><b>${esc(x.courses?.name)}</b><div class="mute" style="font-size:12px">${esc(x.courses?.code)} · ห้อง ${esc(x.room)}</div></div></div>`).join('')}` : '<p class="mute">วันนี้ไม่มีคาบเรียน 🎉</p>'}</div></div>
+    <div class="grid2"><div class="card"><h2>งานที่ใกล้กำหนดส่ง</h2>
+      <table><tr><th>งาน / รายวิชา</th><th>กำหนดส่ง</th><th>ความคืบหน้า</th><th>สถานะ</th></tr>${taskRows || '<tr><td colspan="4" class="mute">ไม่มีงานค้าง 🎉</td></tr>'}</table></div>
+      <div class="card"><h2>รายวิชาของฉัน</h2>${S.courses.map(c=>`<div class="item"><div class="ico ${c.category}">📘</div><div><b>${esc(c.name)}</b> <span class="mute" style="font-size:11px">${esc(c.code)}</span><div class="mute" style="font-size:12px">${c.credits} หน่วยกิต · งานค้าง ${open.filter(t=>t.course_id===c.id).length} ชิ้น</div></div></div>`).join('')}
+      <hr style="border:0;border-top:1px solid var(--line)"><div class="row"><span class="mute">หน่วยกิตภาคเรียนนี้</span><b style="color:var(--pri)">${S.courses.reduce((n,c)=>n+c.credits,0)} หน่วยกิต</b></div></div></div>
+  </main></div>`;
+}
+
+/* ---------- Views / routing ---------- */
+const view = () => location.hash.slice(1) || 'dash';
+function render(){ view() === 'dash' ? appView() : otherView(view()); }
+window.onhashchange = () => S.user && render();
+function side(cur){
+  const name = S.profile?.full_name || S.user.email, open = S.tasks.filter(t => t.status !== 'done');
+  const n = (k,i,l,x='') => `<a class="nav ${cur===k?'on':''}" href="#${k}">${i} ${l}${x}</a>`;
+  return `<aside><div class="brand" style="margin-bottom:20px"><div class="logo">📖</div>StudyPlan</div>
+    <div class="card" style="padding:12px"><div class="mute" style="font-size:12px">ภาคการศึกษาปัจจุบัน</div><b>${esc(S.profile?.term || '')}</b></div>
+    <div class="mute" style="font-size:12px;margin:14px 0 4px">พื้นที่การเรียนของฉัน</div>
+    ${n('dash','▦','ภาพรวม')}${n('tasks','☑','งานของฉัน',`<span class="mute" style="margin-left:auto">${open.length}</span>`)}${n('schedule','📅','ตารางเรียน')}${n('courses','📖','รายวิชา')}${n('notes','📝','บันทึก')}
+    <div class="goal"><b>ค่อย ๆ ทำ ทีละก้าว</b><div style="font-size:12px;margin-top:6px">ทุกงานที่เสร็จคืออีกก้าวที่เข้าใกล้เป้าหมาย</div></div>
+    <div style="margin-top:auto"><button class="link" onclick="sb.auth.signOut()">ออกจากระบบ</button><div style="margin-top:12px"><b>${esc(name)}</b><div class="mute" style="font-size:12px">${esc(S.user.email)}</div></div></div></aside>`;
+}
+function formDlg(title, fields, save){
+  d2.innerHTML = `<h2>${title}</h2><form id="f2">${fields.map(f => `<label>${f.l}</label>` + (f.o
+    ? `<select name="${f.n}">${f.o.map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select>`
+    : f.t === 'area' ? `<textarea name="${f.n}"></textarea>`
+    : `<input type="${f.t||'text'}" name="${f.n}" ${f.r?'required':''} ${f.v!==undefined?`value="${f.v}"`:''}>`)).join('')}
+    <div class="row"><button type="button" class="btn ghost" onclick="d2.close()">ยกเลิก</button><button class="btn" style="width:auto">บันทึก</button></div></form>`;
+  $('f2').onsubmit = async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
+    for (const k in v) if (v[k] === '') v[k] = null;
+    const { error } = await save(v); if (error) return alert(error.message); d2.close(); load(); };
+  d2.showModal();
+}
+async function del(table, id){ if (confirm('ลบรายการนี้?')) { await sb.from(table).delete().eq('id', id); load(); } }
+function otherView(v){
+  const cOpts = S.courses.map(c => [c.id, c.name]);
+  const needCourse = fn => () => S.courses.length ? fn() : alert('กรุณาเพิ่มรายวิชาก่อน');
+  const cat = { major:'วิชาเอก', basic:'วิชาพื้นฐาน', general:'ศึกษาทั่วไป' };
+  const head = (t, label) => `<div class="top"><h1 style="margin:0">${t}</h1><button class="btn" onclick="ACT()">＋ ${label}</button></div>`;
+  let h = '', act = () => {};
+  if (v === 'tasks'){
+    act = openAdd; h = head('งานของฉัน','เพิ่มงาน') + `<div class="card list">${S.tasks.map(t => `<div><label style="margin:0;display:flex;gap:10px;font-weight:400"><input type="checkbox" ${t.status==='done'?'checked':''} onchange="toggleTask('${t.id}', this.checked)"><span><b style="${t.status==='done'?'text-decoration:line-through;color:var(--mute)':''}">${esc(t.title)}</b><br><span class="mute" style="font-size:12px">${esc(t.courses?.name||'ไม่ระบุวิชา')} · ${t.due_at ? new Date(t.due_at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'ไม่มีกำหนด'}</span></span></label><span><span class="pill">${t.progress}%</span> <button class="x" onclick="del('tasks','${t.id}')">ลบ</button></span></div>`).join('') || '<p class="mute">ยังไม่มีงาน</p>'}</div>`;
+  } else if (v === 'schedule'){
+    act = needCourse(() => formDlg('เพิ่มคาบเรียน', [{n:'course_id',l:'รายวิชา',o:cOpts},{n:'weekday',l:'วัน',o:DAYS.slice(1).map((d,i)=>[i+1,d])},{n:'start_time',l:'เวลาเริ่ม',t:'time',r:1,v:'09:00'},{n:'end_time',l:'เวลาสิ้นสุด',t:'time',r:1,v:'11:00'},{n:'room',l:'ห้อง'}], x => sb.from('class_sessions').insert(x)));
+    h = head('ตารางเรียน','เพิ่มคาบเรียน') + DAYS.slice(1).map((d,i) => { const xs = S.sessions.filter(x => x.weekday === i+1); return xs.length ? `<div class="card list" style="margin-bottom:14px"><b>${d}</b>${xs.map(x => `<div><span><b>${hm(x.start_time)} – ${hm(x.end_time)}</b> &nbsp; ${esc(x.courses?.name)} <span class="mute">· ห้อง ${esc(x.room||'-')}</span></span><button class="x" onclick="del('class_sessions','${x.id}')">ลบ</button></div>`).join('')}</div>` : ''; }).join('') || '<p class="mute">ยังไม่มีคาบเรียน</p>';
+  } else if (v === 'courses'){
+    act = () => formDlg('เพิ่มรายวิชา', [{n:'name',l:'ชื่อวิชา',r:1},{n:'code',l:'รหัสวิชา'},{n:'credits',l:'หน่วยกิต',t:'number',v:3},{n:'instructor',l:'อาจารย์ผู้สอน'},{n:'category',l:'ประเภท',o:Object.entries(cat)}], x => sb.from('courses').insert(x));
+    h = head('รายวิชา','เพิ่มรายวิชา') + `<div class="card list">${S.courses.map(c => `<div><span><b>${esc(c.name)}</b> <span class="mute">${esc(c.code||'')}</span><br><span class="mute" style="font-size:12px">${c.credits} หน่วยกิต · ${esc(c.instructor||'-')} · <span class="pill">${cat[c.category]}</span></span></span><button class="x" onclick="del('courses','${c.id}')">ลบ</button></div>`).join('') || '<p class="mute">ยังไม่มีรายวิชา</p>'}</div>`;
+  } else {
+    act = () => formDlg('เพิ่มบันทึก', [{n:'title',l:'หัวข้อ',r:1},{n:'course_id',l:'รายวิชา',o:[['','— ไม่ระบุ —'],...cOpts]},{n:'body',l:'เนื้อหา',t:'area'}], x => sb.from('notes').insert(x));
+    h = head('บันทึก','เพิ่มบันทึก') + `<div class="card list">${S.notes.map(n => `<div style="align-items:flex-start"><span><b>${esc(n.title)}</b> <span class="mute" style="font-size:12px">${esc(n.courses?.name||'')}</span><br><span style="white-space:pre-wrap">${esc(n.body||'')}</span></span><button class="x" onclick="del('notes','${n.id}')">ลบ</button></div>`).join('') || '<p class="mute">ยังไม่มีบันทึก</p>'}</div>`;
+  }
+  window.ACT = act;
+  root.innerHTML = `<div class="app">${side(v)}<main>${h}</main></div>`;
+}
+
+/* ---------- Boot ---------- */
+async function route(session){
+  S.user = session?.user || null;
+  S.user ? load() : authView('login');
+}
+sb.auth.getSession().then(({ data }) => route(data.session));
+sb.auth.onAuthStateChange((_e, session) => { if ((session?.user?.id || null) !== (S.user?.id || null)) route(session); });
+</script>
+</body>
+</html>
